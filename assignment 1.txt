@@ -1,0 +1,92 @@
+CREATE TABLE Student (
+    snum NUMBER(5) PRIMARY KEY,
+    sname VARCHAR2(20) NOT NULL,
+    subject VARCHAR2(15),
+    slevel VARCHAR2(2) CHECK (slevel IN ('FR','SO','JR','SR')),
+    age NUMBER(3)
+);
+
+CREATE TABLE Faculty (
+    fid NUMBER(5) PRIMARY KEY,
+    fname VARCHAR2(20) NOT NULL,
+    deptid NUMBER(5)
+);
+
+CREATE TABLE Class (
+    cname VARCHAR2(20) PRIMARY KEY,
+    roomno NUMBER(4),
+    fid NUMBER(5) REFERENCES Faculty(fid)
+);
+
+CREATE TABLE Enrolled (
+    snum NUMBER(5) REFERENCES Student(snum),
+    cname VARCHAR2(20) REFERENCES Class(cname),
+    PRIMARY KEY (snum, cname)
+);
+
+-- Inserting data
+
+INSERT INTO Faculty VALUES (1,'I. Teach',10);
+INSERT INTO Faculty VALUES (2,'Prof. Rao',20);
+INSERT INTO Faculty VALUES (3,'Dr. Kumar',10);
+INSERT INTO Faculty VALUES (4,'Dr. Mehta',30);
+
+INSERT INTO Class VALUES ('DBMS',101,1);
+INSERT INTO Class VALUES ('AI',205,1);
+INSERT INTO Class VALUES ('Algorithms',20,2);
+INSERT INTO Class VALUES ('Networks',20,2);
+INSERT INTO Class VALUES ('Maths',20,3);
+INSERT INTO Class VALUES ('Physics',110,3);
+INSERT INTO Class VALUES ('Chemistry',20,4);
+
+INSERT INTO Student VALUES (1,'Anil','CS','JR',20);
+INSERT INTO Student VALUES (2,'Bhavana','CS','SR',22);
+INSERT INTO Student VALUES (3,'Chetan','EC','JR',19);
+INSERT INTO Student VALUES (4,'Divya','ME','SO',18);
+INSERT INTO Student VALUES (5,'Esha','CS','FR',17);
+INSERT INTO Student VALUES (6,'Farhan','EC','SR',23);
+INSERT INTO Student VALUES (7,'Gita','CS','JR',21);
+INSERT INTO Student VALUES (8,'Harsh','ME','SO',19);
+
+INSERT INTO Enrolled VALUES (1,'DBMS');
+INSERT INTO Enrolled VALUES (3,'AI');
+INSERT INTO Enrolled VALUES (2,'DBMS');
+INSERT INTO Enrolled VALUES (7,'Algorithms');
+INSERT INTO Enrolled VALUES (4,'Physics');
+INSERT INTO Enrolled VALUES (1,'Algorithms');
+INSERT INTO Enrolled VALUES (6,'Networks');
+
+COMMIT;
+
+-- Queries
+
+SELECT DISTINCT s.sname
+FROM Student s, Enrolled e, Class c, Faculty f
+WHERE s.snum = e.snum
+AND e.cname = c.cname
+AND c.fid = f.fid
+AND f.fname = 'I. Teach'
+AND s.slevel = 'JR';
+
+SELECT slevel, ROUND(AVG(age),2) AS avg_age
+FROM Student
+GROUP BY slevel;
+
+SELECT slevel, ROUND(AVG(age),2) AS avg_age
+FROM Student
+WHERE slevel <> 'JR'
+GROUP BY slevel;
+
+SELECT f.fname, COUNT(*) AS total_classes
+FROM Faculty f, Class c
+WHERE f.fid = c.fid
+GROUP BY f.fid, f.fname
+HAVING COUNT(*) = SUM(
+    CASE WHEN c.roomno = 20 THEN 1 ELSE 0 END
+);
+
+SELECT DISTINCT sname
+FROM Student
+WHERE snum NOT IN (
+    SELECT snum FROM Enrolled
+);

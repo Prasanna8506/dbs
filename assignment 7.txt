@@ -1,0 +1,75 @@
+CREATE TABLE Sailors (
+    sid NUMBER(4) PRIMARY KEY,
+    sname VARCHAR2(20) NOT NULL,
+    rating NUMBER(2),
+    age NUMBER(5,1)
+);
+
+CREATE TABLE Boats (
+    bid NUMBER(4) PRIMARY KEY,
+    bname VARCHAR2(20),
+    color VARCHAR2(10)
+);
+
+CREATE TABLE Reserves (
+    sid NUMBER(4) REFERENCES Sailors(sid),
+    bid NUMBER(4) REFERENCES Boats(bid),
+    day DATE,
+    PRIMARY KEY (sid, bid, day)
+);
+
+-- Inserting data
+
+INSERT INTO Sailors VALUES (22,'Dustin',7,45);
+INSERT INTO Sailors VALUES (29,'Brutus',1,33);
+INSERT INTO Sailors VALUES (31,'Lubber',8,55.5);
+INSERT INTO Sailors VALUES (32,'Andy',8,25.5);
+INSERT INTO Sailors VALUES (58,'Rusty',10,35);
+INSERT INTO Sailors VALUES (64,'Horatio',7,35);
+INSERT INTO Sailors VALUES (71,'Zorba',10,16);
+INSERT INTO Sailors VALUES (74,'Horatio',9,35);
+INSERT INTO Sailors VALUES (85,'Art',3,25.5);
+INSERT INTO Sailors VALUES (95,'Bob',3,63.5);
+
+INSERT INTO Boats VALUES (101,'Interlake','blue');
+INSERT INTO Boats VALUES (102,'Interlake','red');
+INSERT INTO Boats VALUES (103,'Clipper','green');
+INSERT INTO Boats VALUES (104,'Marine','red');
+
+INSERT INTO Reserves VALUES (22,101,TO_DATE('10-OCT-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (22,102,TO_DATE('10-OCT-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (22,103,TO_DATE('08-OCT-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (22,104,TO_DATE('07-OCT-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (31,102,TO_DATE('10-NOV-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (31,103,TO_DATE('06-NOV-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (31,104,TO_DATE('12-NOV-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (64,101,TO_DATE('05-SEP-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (64,102,TO_DATE('08-SEP-1998','DD-MON-YYYY'));
+INSERT INTO Reserves VALUES (74,103,TO_DATE('08-SEP-1998','DD-MON-YYYY'));
+
+COMMIT;
+
+-- Queries
+
+SELECT DISTINCT r.sid
+FROM Reserves r, Boats b
+WHERE r.bid = b.bid
+AND b.color IN ('red','green');
+
+SELECT sname, age
+FROM Sailors
+WHERE age = (SELECT MIN(age) FROM Sailors);
+
+SELECT COUNT(DISTINCT sname) AS different_names
+FROM Sailors;
+
+SELECT rating, ROUND(AVG(age),2) AS avg_age
+FROM Sailors
+GROUP BY rating
+ORDER BY rating;
+
+SELECT rating, ROUND(AVG(age),2) AS avg_age
+FROM Sailors
+GROUP BY rating
+HAVING COUNT(*) >= 2
+ORDER BY rating;

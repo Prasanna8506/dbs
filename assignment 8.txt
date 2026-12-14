@@ -1,0 +1,134 @@
+CREATE TABLE Student (
+    sid NUMBER(5) PRIMARY KEY,
+    sname VARCHAR2(20) NOT NULL,
+    sex CHAR(1),
+    age NUMBER(3),
+    year NUMBER(1),
+    cgpa NUMBER(3,1)
+);
+
+CREATE TABLE Dept (
+    dname VARCHAR2(10) PRIMARY KEY,
+    numphds NUMBER(3),
+    age NUMBER(3)
+);
+
+CREATE TABLE Prof (
+    pname VARCHAR2(20) PRIMARY KEY,
+    dname VARCHAR2(10) REFERENCES Dept(dname)
+);
+
+CREATE TABLE Courses (
+    dname VARCHAR2(10) REFERENCES Dept(dname),
+    cno NUMBER(4),
+    cname VARCHAR2(25),
+    PRIMARY KEY (dname, cno)
+);
+
+CREATE TABLE Major (
+    dname VARCHAR2(10) REFERENCES Dept(dname),
+    sid NUMBER(5) REFERENCES Student(sid),
+    PRIMARY KEY (dname, sid)
+);
+
+CREATE TABLE Section (
+    dname VARCHAR2(10),
+    cno NUMBER(4),
+    sectno NUMBER(2),
+    pname VARCHAR2(20) REFERENCES Prof(pname),
+    PRIMARY KEY (dname, cno, sectno),
+    FOREIGN KEY (dname, cno) REFERENCES Courses(dname, cno)
+);
+
+CREATE TABLE Enroll (
+    sid NUMBER(5) REFERENCES Student(sid),
+    dname VARCHAR2(10),
+    cno NUMBER(4),
+    sectno NUMBER(2),
+    grade CHAR(2),
+    PRIMARY KEY (sid, dname, cno, sectno),
+    FOREIGN KEY (dname, cno, sectno) REFERENCES Section(dname, cno, sectno)
+);
+
+-- Inserting data
+
+INSERT INTO Student VALUES (1,'Aarav','M',20,2,9.1);
+INSERT INTO Student VALUES (2,'Bhumi','F',21,3,7.4);
+INSERT INTO Student VALUES (3,'Chirag','M',19,1,6.2);
+INSERT INTO Student VALUES (4,'Deepa','F',20,2,8.8);
+INSERT INTO Student VALUES (5,'Eshwar','M',22,4,6.2);
+INSERT INTO Student VALUES (6,'Fatima','F',21,3,9.4);
+INSERT INTO Student VALUES (7,'Girish','M',20,2,7.9);
+INSERT INTO Student VALUES (8,'Hema','F',19,1,8.1);
+
+INSERT INTO Dept VALUES ('ISE',12,30);
+INSERT INTO Dept VALUES ('CSE',15,35);
+INSERT INTO Dept VALUES ('ECE',9,32);
+
+INSERT INTO Prof VALUES ('Prof. Rao','ISE');
+INSERT INTO Prof VALUES ('Prof. Nair','ISE');
+INSERT INTO Prof VALUES ('Prof. Iyer','CSE');
+INSERT INTO Prof VALUES ('Prof. Das','CSE');
+INSERT INTO Prof VALUES ('Prof. Sen','ECE');
+
+INSERT INTO Courses VALUES ('ISE',101,'DBMS');
+INSERT INTO Courses VALUES ('ISE',102,'Operating Systems');
+INSERT INTO Courses VALUES ('CSE',201,'Algorithms');
+INSERT INTO Courses VALUES ('CSE',202,'Artificial Intelligence');
+INSERT INTO Courses VALUES ('ECE',301,'VLSI Design');
+
+INSERT INTO Major VALUES ('ISE',1);
+INSERT INTO Major VALUES ('ISE',2);
+INSERT INTO Major VALUES ('ISE',3);
+INSERT INTO Major VALUES ('CSE',4);
+INSERT INTO Major VALUES ('ISE',5);
+INSERT INTO Major VALUES ('CSE',6);
+INSERT INTO Major VALUES ('CSE',7);
+INSERT INTO Major VALUES ('ECE',8);
+
+INSERT INTO Section VALUES ('ISE',101,1,'Prof. Rao');
+INSERT INTO Section VALUES ('ISE',101,2,'Prof. Nair');
+INSERT INTO Section VALUES ('ISE',102,1,'Prof. Rao');
+INSERT INTO Section VALUES ('CSE',201,1,'Prof. Iyer');
+INSERT INTO Section VALUES ('CSE',202,1,'Prof. Das');
+INSERT INTO Section VALUES ('CSE',202,2,'Prof. Das');
+INSERT INTO Section VALUES ('ECE',301,1,'Prof. Sen');
+
+INSERT INTO Enroll VALUES (1,'ISE',101,1,'A');
+INSERT INTO Enroll VALUES (2,'ISE',101,1,'B');
+INSERT INTO Enroll VALUES (3,'ISE',101,1,'C');
+INSERT INTO Enroll VALUES (4,'ISE',101,2,'A');
+INSERT INTO Enroll VALUES (5,'ISE',101,2,'C');
+INSERT INTO Enroll VALUES (1,'ISE',102,1,'A');
+INSERT INTO Enroll VALUES (6,'ISE',102,1,'S');
+INSERT INTO Enroll VALUES (7,'ISE',102,1,'B');
+INSERT INTO Enroll VALUES (8,'CSE',201,1,'A');
+INSERT INTO Enroll VALUES (2,'CSE',201,1,'B');
+INSERT INTO Enroll VALUES (7,'CSE',202,1,'B');
+INSERT INTO Enroll VALUES (8,'ECE',301,1,'A');
+
+COMMIT;
+
+-- Queries
+
+SELECT sname, cgpa
+FROM Student
+WHERE cgpa = (SELECT MIN(cgpa) FROM Student);
+
+SELECT e.cno, e.sectno, ROUND(AVG(s.cgpa),2) AS avg_cgpa
+FROM Enroll e, Student s
+WHERE e.sid = s.sid
+AND e.dname = 'ISE'
+GROUP BY e.cno, e.sectno
+ORDER BY e.cno, e.sectno;
+
+SELECT c.cname, s.sectno
+FROM Courses c, Section s
+WHERE c.dname = s.dname
+AND c.cno = s.cno
+AND c.dname IN (
+    SELECT dname
+    FROM Dept
+    WHERE numphds = (SELECT MAX(numphds) FROM Dept)
+)
+ORDER BY c.cname, s.sectno;

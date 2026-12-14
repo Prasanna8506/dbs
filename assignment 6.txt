@@ -1,0 +1,126 @@
+CREATE TABLE Branch (
+    branch_name VARCHAR2(20) PRIMARY KEY,
+    branch_city VARCHAR2(20),
+    assets NUMBER(12,2)
+);
+
+CREATE TABLE Customer (
+    customer_name VARCHAR2(25) PRIMARY KEY,
+    customer_street VARCHAR2(30),
+    customer_city VARCHAR2(20)
+);
+
+CREATE TABLE Account (
+    accno NUMBER(8) PRIMARY KEY,
+    branch_name VARCHAR2(20) REFERENCES Branch(branch_name),
+    balance NUMBER(12,2)
+);
+
+CREATE TABLE Depositor (
+    customer_name VARCHAR2(25) REFERENCES Customer(customer_name),
+    accno NUMBER(8) REFERENCES Account(accno) ON DELETE CASCADE,
+    PRIMARY KEY (customer_name, accno)
+);
+
+CREATE TABLE Loan (
+    loan_number NUMBER(8) PRIMARY KEY,
+    branch_name VARCHAR2(20) REFERENCES Branch(branch_name),
+    amount NUMBER(12,2)
+);
+
+CREATE TABLE Borrower (
+    customer_name VARCHAR2(25) REFERENCES Customer(customer_name),
+    loan_number NUMBER(8) REFERENCES Loan(loan_number),
+    PRIMARY KEY (customer_name, loan_number)
+);
+
+-- Inserting data
+
+INSERT INTO Branch VALUES ('Main','Bengaluru',9000000);
+INSERT INTO Branch VALUES ('Jayanagar','Bengaluru',7100000);
+INSERT INTO Branch VALUES ('Koramangala','Bengaluru',2100000);
+INSERT INTO Branch VALUES ('Andheri','Mumbai',4000000);
+INSERT INTO Branch VALUES ('Dadar','Mumbai',8000000);
+
+INSERT INTO Customer VALUES ('Arun','MG Road','Bengaluru');
+INSERT INTO Customer VALUES ('Bina','Jayanagar 4th Block','Bengaluru');
+INSERT INTO Customer VALUES ('Chetan','Linking Road','Mumbai');
+INSERT INTO Customer VALUES ('Divya','Dadar West','Mumbai');
+
+INSERT INTO Account VALUES (101,'Main',15000);
+INSERT INTO Account VALUES (102,'Main',50000);
+INSERT INTO Account VALUES (103,'Jayanagar',25000);
+INSERT INTO Account VALUES (104,'Koramangala',40000);
+INSERT INTO Account VALUES (105,'Andheri',30000);
+INSERT INTO Account VALUES (106,'Dadar',12000);
+INSERT INTO Account VALUES (107,'Main',22000);
+INSERT INTO Account VALUES (108,'Jayanagar',18000);
+INSERT INTO Account VALUES (109,'Koramangala',9000);
+
+INSERT INTO Depositor VALUES ('Arun',101);
+INSERT INTO Depositor VALUES ('Arun',102);
+INSERT INTO Depositor VALUES ('Arun',103);
+INSERT INTO Depositor VALUES ('Arun',104);
+INSERT INTO Depositor VALUES ('Bina',107);
+INSERT INTO Depositor VALUES ('Bina',108);
+INSERT INTO Depositor VALUES ('Bina',109);
+INSERT INTO Depositor VALUES ('Chetan',105);
+INSERT INTO Depositor VALUES ('Divya',106);
+
+INSERT INTO Loan VALUES (1001,'Main',50000);
+INSERT INTO Loan VALUES (1002,'Jayanagar',1500);
+INSERT INTO Loan VALUES (1003,'Jayanagar',900);
+INSERT INTO Loan VALUES (1004,'Koramangala',95000);
+INSERT INTO Loan VALUES (1005,'Main',100000);
+INSERT INTO Loan VALUES (1006,'Andheri',92000);
+INSERT INTO Loan VALUES (1007,'Jayanagar',2500);
+
+INSERT INTO Borrower VALUES ('Arun',1001);
+INSERT INTO Borrower VALUES ('Bina',1002);
+INSERT INTO Borrower VALUES ('Bina',1003);
+INSERT INTO Borrower VALUES ('Arun',1004);
+INSERT INTO Borrower VALUES ('Divya',1005);
+INSERT INTO Borrower VALUES ('Chetan',1006);
+INSERT INTO Borrower VALUES ('Bina',1007);
+
+COMMIT;
+
+-- Queries
+
+SELECT d.customer_name
+FROM Depositor d, Account a
+WHERE d.accno = a.accno
+AND a.branch_name = 'Main'
+GROUP BY d.customer_name
+HAVING COUNT(*) >= 2;
+
+SELECT d.customer_name
+FROM Depositor d, Account a, Branch b
+WHERE d.accno = a.accno
+AND a.branch_name = b.branch_name
+AND b.branch_city = 'Bengaluru'
+GROUP BY d.customer_name
+HAVING COUNT(DISTINCT b.branch_name) =
+(
+    SELECT COUNT(*)
+    FROM Branch
+    WHERE branch_city = 'Bengaluru'
+);
+
+DELETE FROM Account
+WHERE branch_name IN (
+    SELECT branch_name
+    FROM Branch
+    WHERE branch_city = 'Mumbai'
+);
+
+SELECT * FROM Account;
+
+SELECT loan_number
+FROM Loan
+WHERE branch_name = 'Jayanagar'
+AND amount > 1200;
+
+SELECT loan_number, amount
+FROM Loan
+WHERE amount BETWEEN 90000 AND 100000;

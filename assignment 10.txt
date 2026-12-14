@@ -1,0 +1,75 @@
+CREATE TABLE Employee (
+    emp_id NUMBER(5) PRIMARY KEY,
+    ename VARCHAR2(25) NOT NULL,
+    dept VARCHAR2(15),
+    designation VARCHAR2(20)
+);
+
+CREATE TABLE Salary (
+    sal_id NUMBER(6) PRIMARY KEY,
+    emp_id NUMBER(5) REFERENCES Employee(emp_id),
+    pay_month VARCHAR2(8),
+    basic NUMBER(9,2),
+    hra NUMBER(9,2),
+    da NUMBER(9,2),
+    pf NUMBER(9,2)
+);
+
+-- Inserting data
+
+INSERT INTO Employee VALUES (1,'Manoj','Sales','Executive');
+INSERT INTO Employee VALUES (2,'Nandini','HR','Manager');
+INSERT INTO Employee VALUES (3,'Om','IT','Developer');
+INSERT INTO Employee VALUES (4,'Pooja','IT','Team Lead');
+INSERT INTO Employee VALUES (5,'Qadir','Finance','Accountant');
+INSERT INTO Employee VALUES (6,'Rekha','IT','Architect');
+
+INSERT INTO Salary VALUES (1,1,'JAN-2026',20000,8000,2000,2400);
+INSERT INTO Salary VALUES (2,1,'FEB-2026',20000,8000,2000,2400);
+INSERT INTO Salary VALUES (3,2,'JAN-2026',25000,10000,2500,3000);
+INSERT INTO Salary VALUES (4,2,'FEB-2026',25000,10000,2500,3000);
+INSERT INTO Salary VALUES (5,3,'JAN-2026',30000,12000,3000,3600);
+INSERT INTO Salary VALUES (6,3,'FEB-2026',30000,12000,3000,3600);
+INSERT INTO Salary VALUES (7,4,'JAN-2026',40000,16000,4000,4800);
+INSERT INTO Salary VALUES (8,4,'FEB-2026',40000,16000,4000,4800);
+INSERT INTO Salary VALUES (9,5,'JAN-2026',50000,20000,5000,6000);
+INSERT INTO Salary VALUES (10,5,'FEB-2026',50000,20000,5000,6000);
+INSERT INTO Salary VALUES (11,6,'JAN-2026',60000,24000,6000,7200);
+INSERT INTO Salary VALUES (12,6,'FEB-2026',60000,24000,6000,7200);
+
+COMMIT;
+
+-- Queries
+
+SELECT e.emp_id, e.ename,
+       SUM(s.basic) AS sum_basic,
+       SUM(s.basic + s.hra + s.da - s.pf) AS total_salary
+FROM Employee e, Salary s
+WHERE e.emp_id = s.emp_id
+GROUP BY e.emp_id, e.ename
+ORDER BY SUM(s.basic) DESC;
+
+SELECT e.emp_id, e.ename,
+       SUM(s.basic + s.hra + s.da - s.pf) AS total_salary
+FROM Employee e, Salary s
+WHERE e.emp_id = s.emp_id
+GROUP BY e.emp_id, e.ename
+HAVING SUM(s.basic + s.hra + s.da - s.pf) <
+(
+    SELECT AVG(tot)
+    FROM (
+        SELECT SUM(basic + hra + da - pf) AS tot
+        FROM Salary
+        GROUP BY emp_id
+    ) t
+)
+ORDER BY e.emp_id;
+
+SELECT e.ename, s.pay_month, s.basic, s.hra, s.da, s.pf
+FROM Employee e, Salary s
+WHERE e.emp_id = s.emp_id
+AND s.basic < (
+    SELECT AVG(basic + hra + da - pf)
+    FROM Salary
+)
+ORDER BY e.ename, s.sal_id;

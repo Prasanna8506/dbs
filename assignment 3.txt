@@ -1,0 +1,104 @@
+CREATE TABLE Student (
+    regno VARCHAR2(10) PRIMARY KEY,
+    name VARCHAR2(25) NOT NULL,
+    major VARCHAR2(10),
+    bdate DATE
+);
+
+CREATE TABLE Course (
+    course NUMBER(4) PRIMARY KEY,
+    cname VARCHAR2(30),
+    dept VARCHAR2(10)
+);
+
+CREATE TABLE Text (
+    book_isbn NUMBER(6) PRIMARY KEY,
+    book_title VARCHAR2(40),
+    publisher VARCHAR2(20),
+    author VARCHAR2(20)
+);
+
+CREATE TABLE Enroll (
+    regno VARCHAR2(10) REFERENCES Student(regno),
+    course NUMBER(4) REFERENCES Course(course),
+    sem NUMBER(2),
+    marks NUMBER(3),
+    PRIMARY KEY (regno, course, sem)
+);
+
+CREATE TABLE Book_Adoption (
+    course NUMBER(4) REFERENCES Course(course),
+    sem NUMBER(2),
+    book_isbn NUMBER(6) REFERENCES Text(book_isbn),
+    PRIMARY KEY (course, sem, book_isbn)
+);
+
+-- Inserting data
+
+INSERT INTO Student VALUES ('1BA24IS001','Aarav','CS',TO_DATE('12-MAY-2004','DD-MON-YYYY'));
+INSERT INTO Student VALUES ('1BA24IS002','Bhumi','CS',TO_DATE('23-AUG-2004','DD-MON-YYYY'));
+INSERT INTO Student VALUES ('1BA24EC003','Chirag','EC',TO_DATE('02-JAN-2005','DD-MON-YYYY'));
+
+INSERT INTO Course VALUES (101,'DBMS','CS');
+INSERT INTO Course VALUES (102,'Data Structures','CS');
+INSERT INTO Course VALUES (103,'Operating Systems','CS');
+INSERT INTO Course VALUES (201,'Digital Electronics','EC');
+INSERT INTO Course VALUES (301,'Thermodynamics','ME');
+
+INSERT INTO Text VALUES (1001,'Database System Concepts','McGraw-Hill','Silberschatz');
+INSERT INTO Text VALUES (1002,'Fundamentals of Database Systems','Pearson','Elmasri');
+INSERT INTO Text VALUES (1003,'Data Structures Using C','Pearson','Tenenbaum');
+INSERT INTO Text VALUES (1004,'Operating System Concepts','Wiley','Galvin');
+INSERT INTO Text VALUES (1005,'Digital Design','Pearson','Mano');
+INSERT INTO Text VALUES (1006,'Heat and Mass Transfer','Pearson','Cengel');
+INSERT INTO Text VALUES (1007,'Modern Operating Systems','Pearson','Tanenbaum');
+INSERT INTO Text VALUES (1008,'Principles of Database Systems','Pearson','Ullman');
+
+INSERT INTO Enroll VALUES ('1BA24IS001',101,5,82);
+INSERT INTO Enroll VALUES ('1BA24IS002',101,5,74);
+INSERT INTO Enroll VALUES ('1BA24EC003',201,3,68);
+
+INSERT INTO Book_Adoption VALUES (101,5,1001);
+INSERT INTO Book_Adoption VALUES (101,5,1002);
+INSERT INTO Book_Adoption VALUES (101,5,1008);
+INSERT INTO Book_Adoption VALUES (102,3,1003);
+INSERT INTO Book_Adoption VALUES (103,4,1004);
+INSERT INTO Book_Adoption VALUES (103,4,1007);
+INSERT INTO Book_Adoption VALUES (103,4,1002);
+INSERT INTO Book_Adoption VALUES (201,3,1005);
+INSERT INTO Book_Adoption VALUES (301,3,1006);
+
+COMMIT;
+
+-- Queries
+
+INSERT INTO Text VALUES (1010,'Introduction to Algorithms','MIT Press','Cormen');
+
+INSERT INTO Book_Adoption VALUES (102,3,1010);
+
+SELECT c.course, c.dept, t.book_isbn, t.book_title
+FROM Course c, Book_Adoption b, Text t
+WHERE c.course = b.course
+AND b.book_isbn = t.book_isbn
+AND t.book_isbn = 1010;
+
+SELECT c.course, t.book_isbn, t.book_title
+FROM Course c, Book_Adoption b, Text t
+WHERE c.course = b.course
+AND b.book_isbn = t.book_isbn
+AND c.dept = 'CS'
+AND c.course IN (
+    SELECT course
+    FROM Book_Adoption
+    GROUP BY course
+    HAVING COUNT(*) > 2
+)
+ORDER BY t.book_title;
+
+SELECT c.dept
+FROM Course c, Book_Adoption b, Text t
+WHERE c.course = b.course
+AND b.book_isbn = t.book_isbn
+GROUP BY c.dept
+HAVING MIN(t.publisher) = 'Pearson'
+AND MAX(t.publisher) = 'Pearson';

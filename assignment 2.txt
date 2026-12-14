@@ -1,0 +1,96 @@
+CREATE TABLE Person (
+    driver_id VARCHAR2(10) PRIMARY KEY,
+    name VARCHAR2(25) NOT NULL,
+    address VARCHAR2(30)
+);
+
+CREATE TABLE Car (
+    regno VARCHAR2(12) PRIMARY KEY,
+    model VARCHAR2(15),
+    year NUMBER(4)
+);
+
+CREATE TABLE Accident (
+    report_number NUMBER(5) PRIMARY KEY,
+    accd_date DATE,
+    location VARCHAR2(25)
+);
+
+CREATE TABLE Owns (
+    driver_id VARCHAR2(10) REFERENCES Person(driver_id),
+    regno VARCHAR2(12) REFERENCES Car(regno),
+    PRIMARY KEY (driver_id, regno)
+);
+
+CREATE TABLE Participated (
+    driver_id VARCHAR2(10) REFERENCES Person(driver_id),
+    regno VARCHAR2(12) REFERENCES Car(regno),
+    report_number NUMBER(5) REFERENCES Accident(report_number),
+    damage_amount NUMBER(10,2),
+    PRIMARY KEY (driver_id, regno, report_number)
+);
+
+-- Inserting data
+
+INSERT INTO Person VALUES ('D01','Ramesh','Bengaluru');
+INSERT INTO Person VALUES ('D02','Suresh','Mysuru');
+INSERT INTO Person VALUES ('D03','Anita','Hubballi');
+INSERT INTO Person VALUES ('D04','Kavya','Bagalkote');
+INSERT INTO Person VALUES ('D05','Mohan','Belagavi');
+
+INSERT INTO Car VALUES ('KA01AB1111','Swift',2015);
+INSERT INTO Car VALUES ('KA02CD2222','Innova',2017);
+INSERT INTO Car VALUES ('KA03EF3333','Swift',2019);
+INSERT INTO Car VALUES ('KA04GH4444','Creta',2020);
+INSERT INTO Car VALUES ('KA05IJ5555','i20',2018);
+
+INSERT INTO Owns VALUES ('D01','KA01AB1111');
+INSERT INTO Owns VALUES ('D02','KA02CD2222');
+INSERT INTO Owns VALUES ('D03','KA03EF3333');
+INSERT INTO Owns VALUES ('D04','KA04GH4444');
+INSERT INTO Owns VALUES ('D05','KA05IJ5555');
+
+INSERT INTO Accident VALUES (11,TO_DATE('15-MAR-2008','DD-MON-YYYY'),'Bengaluru');
+INSERT INTO Accident VALUES (12,TO_DATE('20-JUL-2008','DD-MON-YYYY'),'Mysuru');
+INSERT INTO Accident VALUES (13,TO_DATE('05-JAN-2009','DD-MON-YYYY'),'Hubballi');
+INSERT INTO Accident VALUES (14,TO_DATE('11-NOV-2008','DD-MON-YYYY'),'Belagavi');
+
+INSERT INTO Participated VALUES ('D01','KA01AB1111',11,10000);
+INSERT INTO Participated VALUES ('D02','KA02CD2222',12,15000);
+INSERT INTO Participated VALUES ('D04','KA04GH4444',12,12000);
+INSERT INTO Participated VALUES ('D03','KA03EF3333',13,20000);
+INSERT INTO Participated VALUES ('D05','KA05IJ5555',14,8000);
+
+COMMIT;
+
+-- Queries
+
+UPDATE Participated
+SET damage_amount = 25000
+WHERE regno = 'KA02CD2222'
+AND report_number = 12;
+
+SELECT * FROM Participated
+WHERE report_number = 12;
+
+INSERT INTO Accident VALUES (
+    15,
+    TO_DATE('02-FEB-2010','DD-MON-YYYY'),
+    'Dharwad'
+);
+
+INSERT INTO Participated
+VALUES ('D03','KA03EF3333',15,5000);
+
+SELECT * FROM Accident;
+
+SELECT COUNT(DISTINCT o.driver_id) AS total_people
+FROM Owns o, Participated p, Accident a
+WHERE o.regno = p.regno
+AND p.report_number = a.report_number
+AND TO_CHAR(a.accd_date,'YYYY') = '2008';
+
+SELECT COUNT(DISTINCT p.report_number) AS no_of_accidents
+FROM Car c, Participated p
+WHERE c.regno = p.regno
+AND c.model = 'Swift';
